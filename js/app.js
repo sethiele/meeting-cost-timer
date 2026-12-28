@@ -3,6 +3,8 @@
 
   const C = window.MeetingCost;
   const S = window.MeetingShare;
+  const I = window.MeetingI18n;
+  const t = I.t;
   const $ = (id) => document.getElementById(id);
 
   // Gesamter Zustand lebt nur im Speicher – es wird nichts persistiert.
@@ -23,33 +25,48 @@
   let lastSharedUrl = null; // zuletzt kopierter Teilen-Link, um veraltete Links zu erkennen
 
   const money = (v) => fmt.format(v);
-  const clock = (ts) => new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const clock = (ts) => new Date(ts).toLocaleTimeString(I.locale, { hour: '2-digit', minute: '2-digit' });
   const now = () => (state.phase === 'stopped' ? state.endedAt : Date.now());
 
+  // Fester Text über seinen Schlüssel; beim Sprachwechsel übersetzt I.apply() ihn automatisch neu.
+  function setText(el, key) {
+    el.dataset.i18n = key;
+    el.textContent = t(key);
+  }
+
   function setCurrency(code) {
-    fmt = new Intl.NumberFormat('de-DE', { style: 'currency', currency: code });
+    fmt = new Intl.NumberFormat(I.locale, { style: 'currency', currency: code });
     renderAll();
+  }
+
+  function setLanguage(language) {
+    I.setLanguage(language, navigator.languages);
+    document.documentElement.lang = I.lang;
+    $('language').value = I.lang;
+    I.apply(document);
+    $('version').textContent = t('app.version', { version });
+    setCurrency($('currency').value);
   }
 
   // ---------- Anzeige ----------
 
   function renderDisplay() {
-    const t = now();
+    const ts = now();
     const started = state.startedAt !== null;
-    const total = started ? C.totalCost(state.participants, state.startedAt, t) : 0;
-    const elapsed = started ? t - state.startedAt : 0;
+    const total = started ? C.totalCost(state.participants, state.startedAt, ts) : 0;
+    const elapsed = started ? ts - state.startedAt : 0;
 
     $('cost').textContent = money(total);
     $('time').textContent = C.formatDuration(elapsed);
 
     if (state.phase === 'stopped') {
-      $('rate-meta').textContent = 'Meeting beendet';
+      $('rate-meta').textContent = t('display.ended');
       $('people-meta').textContent = '';
     } else {
-      const rate = C.currentHourlyRate(state.participants, t);
-      const heads = C.activeHeadcount(state.participants, t);
-      $('rate-meta').textContent = `${money(rate)} / Stunde · ${money(rate / 60)} / Minute`;
-      $('people-meta').textContent = `${heads} ${heads === 1 ? 'Person' : 'Personen'}`;
+      const rate = C.currentHourlyRate(state.participants, ts);
+      const heads = C.activeHeadcount(state.participants, ts);
+      $('rate-meta').textContent = t('display.rates', { hour: money(rate), minute: money(rate / 60) });
+      $('people-meta').textContent = t('display.people', { n: heads });
     }
 
     if (state.phase === 'running') {
@@ -58,10 +75,10 @@
   }
 
   function statusText(p) {
-    if (state.phase === 'setup') return 'ab Start';
+    if (state.phase === 'setup') return t('people.fromStart');
     const from = clock(p.joinedAt === null ? state.startedAt : Math.max(p.joinedAt, state.startedAt));
-    if (p.leftAt !== null) return `${from}–${clock(p.leftAt)} (entfernt)`;
-    return `seit ${from}`;
+    if (p.leftAt !== null) return t('people.left', { from, to: clock(p.leftAt) });
+    return t('people.presentSince', { from });
   }
 
   function renderList() {
@@ -85,7 +102,7 @@
 
       const rate = document.createElement('div');
       rate.className = 'p-rate';
-      rate.textContent = `${money(p.rate)} / h${p.count > 1 ? ' pro Person' : ''}`;
+      rate.textContent = t(p.count > 1 ? 'people.ratePerPerson' : 'people.rate', { rate: money(p.rate) });
 
       const status = document.createElement('div');
       status.className = 'p-status';
@@ -100,7 +117,7 @@
       if (state.phase !== 'stopped' && p.leftAt === null && !state.readonly) {
         const btn = document.createElement('button');
         btn.className = 'remove';
-        btn.textContent = state.phase === 'setup' ? 'Löschen' : 'Entfernen';
+        btn.textContent = t(state.phase === 'setup' ? 'people.delete' : 'people.remove');
         btn.addEventListener('click', () => removeParticipant(p.id));
         li.append(btn);
       }
@@ -110,17 +127,17 @@
   }
 
   function updateListCosts() {
-    const t = now();
+    const ts = now();
     for (const el of $('list').querySelectorAll('.p-cost')) {
       const p = state.participants.find((x) => x.id === Number(el.dataset.id));
-      el.textContent = state.startedAt === null ? '–' : money(C.participantCost(p, state.startedAt, t));
+      el.textContent = state.startedAt === null ? '–' : money(C.participantCost(p, state.startedAt, ts));
     }
   }
 
   function renderPhase() {
     const { phase, readonly } = state;
     document.body.dataset.phase = phase;
-    $('status').textContent = { setup: 'Bereit', running: 'Läuft', stopped: 'Beendet' }[phase];
+    setText($('status'), { setup: 'status.setup', running: 'status.running', stopped: 'status.stopped' }[phase]);
     $('start-controls').hidden = phase !== 'setup';
     $('stop').hidden = phase !== 'running' || readonly;
     $('present').hidden = phase === 'setup';
@@ -134,7 +151,7 @@
     $('title-wrap').hidden = phase !== 'setup';
     $('meeting-title').textContent = state.title;
     $('meeting-title').hidden = phase === 'setup' || !state.title;
-    if (phase !== 'running') document.title = state.title ? `${state.title} · Meeting-Kosten-Timer` : 'Meeting-Kosten-Timer';
+    if (phase !== 'running') document.title = state.title ? `${state.title} · ${t('app.title')}` : t('app.title');
     if (phase === 'stopped') renderSummary();
   }
 
@@ -151,7 +168,7 @@
     const amount = Number($('p-amount').value);
     const hours = Number($('p-hours').value);
     const rate = $('p-amount').value === '' ? 0 : C.hourlyRate($('p-mode').value, amount, hours);
-    $('p-rate-preview').textContent = Number.isFinite(rate) ? `= ${money(rate)} / Stunde` : '';
+    $('p-rate-preview').textContent = Number.isFinite(rate) ? t('people.ratePreview', { rate: money(rate) }) : '';
   }
 
   function shareUrl() {
@@ -198,7 +215,7 @@
     const joinNow = state.phase === 'running' && $('p-since').value === 'now';
     state.participants.push({
       id,
-      name: $('p-name').value.trim() || `Person ${id}`,
+      name: $('p-name').value.trim() || t('people.defaultName', { id }),
       count,
       rate,
       joinedAt: joinNow ? Date.now() : null,
@@ -229,9 +246,9 @@
     renderShare();
   }
 
-  function showStartError(msg) {
-    $('start-error').textContent = msg;
-    $('start-error').hidden = !msg;
+  function showStartError(key) {
+    if (key) setText($('start-error'), key);
+    $('start-error').hidden = !key;
   }
 
   function start() {
@@ -239,11 +256,11 @@
     let startedAt = Date.now();
     if (mode === 'time') {
       const ts = C.parseTimeToday($('start-time').value, new Date());
-      if (ts === null) return showStartError('Bitte eine Startzeit angeben.');
-      if (ts > Date.now()) return showStartError('Die Startzeit liegt in der Zukunft.');
+      if (ts === null) return showStartError('start.errorMissing');
+      if (ts > Date.now()) return showStartError('start.errorFuture');
       startedAt = ts;
     }
-    showStartError('');
+    showStartError(null);
     state.title = $('title-input').value.trim();
     state.startedAt = startedAt;
     state.phase = 'running';
@@ -277,19 +294,19 @@
   let lastListUpdate = 0;
   function tick() {
     renderDisplay();
-    const t = Date.now();
-    if (t - lastListUpdate > 250) {
+    const ts = Date.now();
+    if (ts - lastListUpdate > 250) {
       updateListCosts();
-      lastListUpdate = t;
+      lastListUpdate = ts;
     }
   }
 
   function copySummary() {
     const lines = [
-      ...(state.title ? [`Meeting: ${state.title}`] : []),
-      `Meeting-Kosten: ${$('sum-cost').textContent}`,
-      `Dauer: ${$('sum-time').textContent} (${$('sum-range').textContent})`,
-      `Ø pro Minute: ${$('sum-per-minute').textContent}`,
+      ...(state.title ? [t('copy.title', { title: state.title })] : []),
+      t('copy.cost', { cost: $('sum-cost').textContent }),
+      t('copy.time', { time: $('sum-time').textContent, range: $('sum-range').textContent }),
+      t('copy.perMinute', { cost: $('sum-per-minute').textContent }),
     ];
     // Bei anonym geteilten Links sind die Einträge nur Zeitabschnitte, keine Personen.
     if (!state.anonymous) {
@@ -303,15 +320,15 @@
       );
     }
     navigator.clipboard.writeText(lines.join('\n')).then(
-      () => flash($('copy'), 'Kopiert ✓'),
-      () => flash($('copy'), 'Kopieren fehlgeschlagen')
+      () => flash($('copy'), 'copy.done'),
+      () => flash($('copy'), 'copy.failed')
     );
   }
 
-  function flash(btn, text) {
-    const original = btn.textContent;
-    btn.textContent = text;
-    setTimeout(() => (btn.textContent = original), 1500);
+  // Kurze Rückmeldung auf einem Button; danach wieder sein eigener Text in der aktuellen Sprache.
+  function flash(btn, key) {
+    btn.textContent = t(key);
+    setTimeout(() => (btn.textContent = t(btn.dataset.i18n)), 1500);
   }
 
   // ---------- Teilen ----------
@@ -319,7 +336,7 @@
   function setShareOpen(open) {
     $('share').hidden = !open;
     $('share-toggle').setAttribute('aria-expanded', String(open));
-    $('share-toggle').textContent = open ? 'Teilen schließen' : 'Link teilen';
+    setText($('share-toggle'), open ? 'share.close' : 'share.open');
   }
 
   function openShare() {
@@ -335,18 +352,18 @@
       () => {
         lastSharedUrl = url;
         renderShare();
-        flash($('share-copy'), 'Kopiert ✓');
+        flash($('share-copy'), 'copy.done');
       },
       () => {
         // z. B. ohne Clipboard-Berechtigung: Link markieren, damit man ihn selbst kopieren kann.
         $('share-url').select();
-        flash($('share-copy'), 'Bitte manuell kopieren');
+        flash($('share-copy'), 'share.copyManually');
       }
     );
   }
 
-  function showBanner(text, isError) {
-    $('banner').textContent = text;
+  function showBanner(key, isError) {
+    setText($('banner'), key);
     $('banner').classList.toggle('error', isError);
     $('banner').hidden = false;
   }
@@ -358,7 +375,7 @@
     try {
       shared = S.decode(location.hash.slice(3));
     } catch {
-      showBanner('Der geteilte Link ist ungültig oder beschädigt. Es wurde ein leerer Timer geöffnet.', true);
+      showBanner('share.invalid', true);
       try {
         history.replaceState(null, '', location.href.split('#')[0]);
       } catch {
@@ -378,10 +395,7 @@
     if ([...$('currency').options].some((o) => o.value === shared.currency)) {
       $('currency').value = shared.currency;
     }
-    showBanner(
-      'Geteilte Ansicht, nur lesen. Änderungen, die nach dem Erstellen des Links gemacht wurden, sind hier nicht enthalten.',
-      false
-    );
+    showBanner('share.readonly', false);
     if (state.phase === 'running') {
       ticker = setInterval(tick, 50);
       requestWakeLock();
@@ -393,13 +407,13 @@
   function togglePresentation() {
     if (document.body.classList.contains('present')) return exitPresentation();
     document.body.classList.add('present');
-    $('present').textContent = 'Präsentation beenden';
+    setText($('present'), 'present.close');
     document.documentElement.requestFullscreen?.().catch(() => {});
   }
 
   function exitPresentation() {
     document.body.classList.remove('present');
-    $('present').textContent = 'Präsentation';
+    setText($('present'), 'present.open');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
 
@@ -424,6 +438,8 @@
 
   // ---------- Verdrahtung ----------
 
+  $('language').append(...I.languages.map((l) => new Option(I.nameOf(l), l)));
+  $('language').addEventListener('change', (e) => setLanguage(e.target.value));
   $('currency').addEventListener('change', (e) => setCurrency(e.target.value));
   $('add-form').addEventListener('submit', addParticipant);
   $('start').addEventListener('click', start);
@@ -445,7 +461,7 @@
 
   $('p-mode').addEventListener('change', () => {
     const annual = $('p-mode').value === 'annual';
-    $('p-amount-label').textContent = annual ? 'Jahresgehalt' : 'Stundensatz';
+    setText($('p-amount-label'), annual ? 'people.annual' : 'people.hourly');
     $('p-hours-wrap').hidden = !annual;
     $('p-hours').required = annual;
     renderRatePreview();
@@ -478,10 +494,9 @@
 
   // 'dev' = nicht aus einem Release gebaut (z. B. lokal aus dem Repo): deutlich kennzeichnen.
   const version = window.APP_VERSION || 'dev';
-  $('version').textContent = `Version ${version}`;
   $('version').hidden = false;
   $('dev-banner').hidden = version !== 'dev';
 
   loadSharedState();
-  setCurrency($('currency').value);
+  setLanguage(I.pickLanguage(navigator.languages));
 })();

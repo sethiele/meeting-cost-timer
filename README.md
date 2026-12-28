@@ -7,6 +7,7 @@ Die App läuft komplett im Browser. Es gibt keinen Server und keine Abhängigkei
 ## Funktionen
 
 - **Live-Zähler** für Kosten (mit Cent-Beträgen) und Zeit, dazu Kosten pro Stunde und pro Minute sowie die Zahl der Anwesenden
+- **Mehrsprachig:** Deutsch und Englisch; Vorauswahl nach Browsersprache, oben rechts jederzeit umschaltbar, auch im laufenden Meeting
 - **Währungen:** Euro, US-Dollar, Britisches Pfund, Schweizer Franken, Japanischer Yen (nur Anzeige, keine Umrechnung)
 - **Meetingtitel (optional):** Vor dem Start eingeben; er steht über dem Zähler, auch im Präsentationsmodus, im Browser-Tab nach dem Stopp, im kopierten Ergebnis und in geteilten Links
 - **Teilnehmende einzeln erfassen:** Name oder Rolle und Anzahl (z. B. „3 × Entwickler“)
@@ -50,12 +51,19 @@ Hinweis: GitHub Pages erkennt Deployments am Commit-Hash. Ein zweites Tag auf ei
 
 ### Ablauf
 
-1. Währung wählen und optional einen Meetingtitel eingeben.
+1. Sprache und Währung wählen und optional einen Meetingtitel eingeben.
 2. Teilnehmende mit Stundensatz oder Jahresgehalt hinzufügen.
 3. „Ab jetzt“ oder eine Startzeit wählen und **Start** drücken.
 4. Optional auf **Präsentation** klicken und das Fenster im Call teilen, oder über **Link teilen** einen Link kopieren und z. B. in den Meeting-Chat posten.
 5. Mit **Stopp** beenden. Das Ergebnis wird angezeigt und lässt sich kopieren.
 6. **Neues Meeting** setzt alles zurück, auch die Teilnehmendenliste.
+
+### Sprache
+
+- Beim Öffnen gilt die erste Browsersprache, für die es eine Übersetzung gibt, sonst Englisch.
+- Die Auswahl im Kopfbereich gilt bis zum Neuladen, weil die App nichts speichert.
+- Zahlen und Uhrzeiten folgen der regionalen Variante des Browsers (z. B. `de-AT`), sofern sie zur gewählten Sprache passt.
+- Wer einen geteilten Link öffnet, sieht die App in der eigenen Browsersprache. Eingegebene Namen und Titel werden nicht übersetzt.
 
 ### Link teilen
 
@@ -79,6 +87,9 @@ Ein Teilen-Link enthält die Daten des Meetings, standardmäßig auch **Namen un
 | `css/style.css` | Styles; Farbtokens in `:root` mit Dark-Mode-Overrides; Präsentationsmodus über `body.present` |
 | `js/app.js`     | Zustand, Rendering, Event-Handler, Ticker, Präsentationsmodus, Wake Lock |
 | `js/calc.js`    | Reine Berechnungslogik ohne DOM, auch in Node nutzbar |
+| `js/i18n.js`    | Sprachauswahl, Texte mit Platzhaltern und Pluralformen, Übersetzen des Markups |
+| `js/i18n/`      | Eine Datei mit allen Texten pro Sprache (`de.js`, `en.js`) |
+| `scripts/check-i18n.js` | Prüft die Sprachdateien auf fehlende oder abweichende Texte (Node) |
 | `js/version.js` | Versionsnummer; im Repo `dev` (mit Hinweisbalken), wird beim Ausliefern aus den Git-Tags gesetzt |
 | `js/share.js`   | Kodieren/Dekodieren der Teilen-Links und Anonymisierung, ohne DOM, auch in Node nutzbar |
 | `img/`          | Bilder und Icons (aus CSS als `url("../img/…")`, aus HTML als `img/…` einbinden) |
@@ -98,7 +109,25 @@ Für die App selbst nur ein aktueller Browser. Wer die Berechnungslogik testen w
 - **Teilen ohne Backend:** Der Zustand wird als JSON, Base64url-kodiert, ins URL-Fragment geschrieben. Zeitpunkte stehen relativ zur Startzeit im Link, damit er kürzer bleibt. Es gibt bewusst keine Live-Synchronisation.
 - **Keine Persistenz:** Das ist so gewollt. Bitte keinen Speicher (`localStorage`, Cookies, Backend) einbauen, ohne das vorher abzustimmen.
 - **Ticker per `setInterval` (50 ms) statt `requestAnimationFrame`:** So läuft die Anzeige auch dann weiter, wenn das Fenster per Bildschirmfreigabe geteilt wird und nicht im Vordergrund ist.
-- **Sprache:** Oberfläche und Code-Kommentare sind auf Deutsch. Zahlen und Uhrzeiten werden über `Intl` im Format `de-DE` angezeigt.
+- **Sprachdateien als Skript statt JSON:** JSON müsste per `fetch()` geladen werden, was Browser über `file://` blockieren. Zahlen, Uhrzeiten und Pluralformen kommen aus `Intl`. Code-Kommentare sind auf Deutsch.
+
+### Übersetzungen
+
+Deutsch (`js/i18n/de.js`) ist die Quellsprache und springt ein, wenn in einer anderen Sprache ein Text fehlt.
+
+**Neue Sprache hinzufügen**, z. B. Französisch:
+
+1. `js/i18n/en.js` nach `js/i18n/fr.js` kopieren, `.en =` in `.fr =` ändern und die Texte übersetzen. `lang.name` ist der Name in der Sprachauswahl.
+2. In `index.html` vor `js/i18n.js` die Zeile `<script src="js/i18n/fr.js"></script>` ergänzen.
+3. `node scripts/check-i18n.js` ausführen.
+
+**Schreibweise in den Texten:**
+
+- `{name}` ist ein Platzhalter und muss erhalten bleiben.
+- `<name>…</name>` markiert den Text eines Links, Buttons oder Code-Elements; die Stelle im Satz ist frei wählbar.
+- Pluralformen haben je einen Schlüssel mit Endung: `.one`, `.other`, je nach Sprache auch `.few` oder `.many`.
+
+**Neuer Text in der Oberfläche:** Schlüssel in allen Sprachdateien anlegen, dann im HTML `data-i18n="schlüssel"` (für Attribute `data-i18n-attr="placeholder:schlüssel"`) oder in `app.js` `t('schlüssel')` verwenden.
 
 ### Datenmodell
 
@@ -153,7 +182,7 @@ console.log(C.totalCost(S.decode(code).participants, 0, H)); // 120
 '
 ```
 
-Oberfläche und Abläufe bitte manuell im Browser prüfen: Start ab jetzt und mit vergangener Startzeit, Personen während des Meetings hinzufügen und entfernen, Stopp, Präsentationsmodus, Teilen-Link (laufend, beendet, anonym, beschädigt), schmale Fensterbreite und Dark Mode.
+Oberfläche und Abläufe bitte manuell im Browser prüfen: Start ab jetzt und mit vergangener Startzeit, Personen während des Meetings hinzufügen und entfernen, Stopp, Präsentationsmodus, Teilen-Link (laufend, beendet, anonym, beschädigt), Sprachwechsel in jeder Phase, schmale Fensterbreite und Dark Mode.
 
 ### Bekannte Einschränkungen und Ideen
 

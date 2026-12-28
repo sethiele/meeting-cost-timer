@@ -3,35 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Meeting-Kosten-Timer</title>
+  <title data-i18n="app.title">Meeting-Kosten-Timer</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div id="dev-banner" class="dev-banner" role="note" hidden>
+  <div id="dev-banner" class="dev-banner" role="note" data-i18n="app.devBanner" hidden>
     Entwicklungsversion (dev): nicht aus einem Release gebaut
   </div>
   <header class="topbar">
-    <h1>Meeting-Kosten-Timer</h1>
-    <label class="inline">Währung
-      <select id="currency">
-        <option value="EUR" selected>Euro (€)</option>
-        <option value="USD">US-Dollar ($)</option>
-        <option value="GBP">Britisches Pfund (£)</option>
-        <option value="CHF">Schweizer Franken (CHF)</option>
-        <option value="JPY">Japanischer Yen (¥)</option>
-      </select>
-    </label>
+    <h1 data-i18n="app.title">Meeting-Kosten-Timer</h1>
+    <div class="settings">
+      <label class="inline"><span data-i18n="settings.language">Sprache</span>
+        <select id="language"></select>
+      </label>
+      <label class="inline"><span data-i18n="settings.currency">Währung</span>
+        <select id="currency">
+          <option value="EUR" data-i18n="currency.EUR" selected>Euro (€)</option>
+          <option value="USD" data-i18n="currency.USD">US-Dollar ($)</option>
+          <option value="GBP" data-i18n="currency.GBP">Britisches Pfund (£)</option>
+          <option value="CHF" data-i18n="currency.CHF">Schweizer Franken (CHF)</option>
+          <option value="JPY" data-i18n="currency.JPY">Japanischer Yen (¥)</option>
+        </select>
+      </label>
+    </div>
   </header>
 
   <main>
     <p id="banner" class="banner" role="status" hidden></p>
 
     <section id="display" class="display">
-      <label id="title-wrap" class="title-wrap">Meetingtitel (optional)
-        <input id="title-input" maxlength="120" autocomplete="off" placeholder="z. B. Sprint Planning">
+      <label id="title-wrap" class="title-wrap"><span data-i18n="title.label">Meetingtitel (optional)</span>
+        <input id="title-input" maxlength="120" autocomplete="off" placeholder="z. B. Sprint Planning" data-i18n-attr="placeholder:title.placeholder">
       </label>
       <h2 id="meeting-title" class="meeting-title" hidden></h2>
-      <div class="status" id="status">Bereit</div>
+      <div class="status" id="status" data-i18n="status.setup">Bereit</div>
       <div class="cost" id="cost">0,00 €</div>
       <div class="time" id="time">0:00:00</div>
       <div class="meta">
@@ -42,105 +47,110 @@
       <div class="controls">
         <div id="start-controls" class="start-controls">
           <fieldset class="start-mode">
-            <legend class="sr-only">Startzeitpunkt</legend>
-            <label><input type="radio" name="start-mode" value="now" checked> Ab jetzt</label>
-            <label><input type="radio" name="start-mode" value="time"> Startzeit
+            <legend class="sr-only" data-i18n="start.legend">Startzeitpunkt</legend>
+            <label><input type="radio" name="start-mode" value="now" checked> <span data-i18n="start.now">Ab jetzt</span></label>
+            <label><input type="radio" name="start-mode" value="time"> <span data-i18n="start.time">Startzeit</span>
               <input type="time" id="start-time" step="60"></label>
           </fieldset>
-          <button id="start" class="primary big">Start</button>
+          <button id="start" class="primary big" data-i18n="start.button">Start</button>
         </div>
-        <button id="stop" class="danger big" hidden>Stopp</button>
-        <button id="present" hidden>Präsentation</button>
-        <button id="share-toggle" hidden aria-expanded="false" aria-controls="share">Link teilen</button>
+        <button id="stop" class="danger big" data-i18n="stop.button" hidden>Stopp</button>
+        <button id="present" data-i18n="present.open" hidden>Präsentation</button>
+        <button id="share-toggle" data-i18n="share.open" hidden aria-expanded="false" aria-controls="share">Link teilen</button>
       </div>
       <p id="start-error" class="error" role="alert" hidden></p>
-      <p id="share-stale" class="stale" role="status" hidden>
+      <p id="share-stale" class="stale" role="status" data-i18n="share.stale" hidden>
         Seit dem Teilen hat sich etwas geändert. Der geteilte Link ist veraltet,
-        <button type="button" id="share-stale-open" class="link">bitte neu teilen</button>.
+        <button type="button" id="share-stale-open" class="link" data-i18n-slot="action">bitte neu teilen</button>.
       </p>
     </section>
 
     <section id="share" class="card share" hidden>
-      <h2>Link teilen</h2>
-      <p class="hint">
+      <h2 data-i18n="share.open">Link teilen</h2>
+      <p class="hint" data-i18n="share.hint">
         Wer den Link öffnet, sieht diesen Timer schreibgeschützt und live mitlaufen. Der Link ist ein
         Schnappschuss: Spätere Änderungen (Personen hinzufügen oder entfernen, Stopp) sehen andere erst
         mit einem neuen Link.
       </p>
-      <label class="check"><input type="checkbox" id="share-anon"> Namen und Stundensätze ausblenden
-        (nur Gesamtkosten teilen)</label>
+      <label class="check"><input type="checkbox" id="share-anon">
+        <span data-i18n="share.anonymous">Namen und Stundensätze ausblenden (nur Gesamtkosten teilen)</span></label>
       <div class="share-row">
-        <input id="share-url" readonly aria-label="Teilen-Link">
-        <button id="share-copy" class="primary">Link kopieren</button>
+        <input id="share-url" readonly aria-label="Teilen-Link" data-i18n-attr="aria-label:share.urlLabel">
+        <button id="share-copy" class="primary" data-i18n="share.copy">Link kopieren</button>
       </div>
-      <p id="share-privacy" class="hint">
+      <p id="share-privacy" class="hint" data-i18n="share.privacy">
         Der Link enthält Namen und Stundensätze. Wer ihn hat, kann daraus Rückschlüsse auf Gehälter ziehen.
       </p>
-      <p id="share-file" class="hint" hidden>
-        Die App ist lokal geöffnet (<code>file://</code>). Andere können den Link nur nutzen, wenn die App
+      <p id="share-file" class="hint" data-i18n="share.file" hidden>
+        Die App ist lokal geöffnet (<code data-i18n-slot="code">file://</code>). Andere können den Link nur nutzen, wenn die App
         für sie erreichbar ist, z. B. über GitHub Pages oder Docker.
       </p>
     </section>
 
     <section id="summary" class="card summary" hidden>
-      <h2>Ergebnis</h2>
+      <h2 data-i18n="summary.heading">Ergebnis</h2>
       <dl class="summary-grid">
-        <div><dt>Gesamtkosten</dt><dd id="sum-cost"></dd></div>
-        <div><dt>Gesamtdauer</dt><dd id="sum-time"></dd></div>
-        <div><dt>Zeitraum</dt><dd id="sum-range"></dd></div>
-        <div><dt>Ø pro Minute</dt><dd id="sum-per-minute"></dd></div>
+        <div><dt data-i18n="summary.cost">Gesamtkosten</dt><dd id="sum-cost"></dd></div>
+        <div><dt data-i18n="summary.time">Gesamtdauer</dt><dd id="sum-time"></dd></div>
+        <div><dt data-i18n="summary.range">Zeitraum</dt><dd id="sum-range"></dd></div>
+        <div><dt data-i18n="summary.perMinute">Ø pro Minute</dt><dd id="sum-per-minute"></dd></div>
       </dl>
       <div class="row">
-        <button id="copy">Ergebnis kopieren</button>
-        <button id="reset" class="primary">Neues Meeting</button>
+        <button id="copy" data-i18n="summary.copy">Ergebnis kopieren</button>
+        <button id="reset" class="primary" data-i18n="summary.reset">Neues Meeting</button>
       </div>
     </section>
 
     <section class="card" id="participants">
-      <h2>Teilnehmende</h2>
+      <h2 data-i18n="people.heading">Teilnehmende</h2>
       <form id="add-form" class="add-form">
-        <label>Name / Rolle
-          <input id="p-name" autocomplete="off" placeholder="z. B. Entwicklerin">
+        <label><span data-i18n="people.name">Name / Rolle</span>
+          <input id="p-name" autocomplete="off" placeholder="z. B. Entwicklerin" data-i18n-attr="placeholder:people.namePlaceholder">
         </label>
-        <label>Anzahl
+        <label><span data-i18n="people.count">Anzahl</span>
           <input id="p-count" type="number" min="1" step="1" value="1" required>
         </label>
-        <label>Berechnung
+        <label><span data-i18n="people.mode">Berechnung</span>
           <select id="p-mode">
-            <option value="hourly">Stundensatz</option>
-            <option value="annual">Jahresgehalt</option>
+            <option value="hourly" data-i18n="people.hourly">Stundensatz</option>
+            <option value="annual" data-i18n="people.annual">Jahresgehalt</option>
           </select>
         </label>
-        <label><span id="p-amount-label">Stundensatz</span>
+        <label><span id="p-amount-label" data-i18n="people.hourly">Stundensatz</span>
           <input id="p-amount" type="number" min="0" step="any" required>
         </label>
-        <label id="p-hours-wrap" hidden>Arbeitsstunden / Jahr
+        <label id="p-hours-wrap" hidden><span data-i18n="people.hoursPerYear">Arbeitsstunden / Jahr</span>
           <input id="p-hours" type="number" min="1" step="1" value="1720">
         </label>
-        <label id="p-since-wrap" hidden>Dabei seit
+        <label id="p-since-wrap" hidden><span data-i18n="people.since">Dabei seit</span>
           <select id="p-since">
-            <option value="now">jetzt</option>
-            <option value="start">Meetingbeginn</option>
+            <option value="now" data-i18n="people.sinceNow">jetzt</option>
+            <option value="start" data-i18n="people.sinceStart">Meetingbeginn</option>
           </select>
         </label>
         <div class="form-footer">
           <span class="rate-preview" id="p-rate-preview"></span>
-          <button type="submit" class="primary">Hinzufügen</button>
+          <button type="submit" class="primary" data-i18n="people.add">Hinzufügen</button>
         </div>
       </form>
 
-      <p id="empty" class="empty">Noch niemand hinzugefügt.</p>
+      <p id="empty" class="empty" data-i18n="people.empty">Noch niemand hinzugefügt.</p>
       <ul id="list" class="list"></ul>
     </section>
   </main>
 
   <footer class="footer">
-    Quellcode auf <a href="https://github.com/sethiele/meeting-cost-timer">GitHub</a>.
-    Dort stehen auch die <a href="https://github.com/sethiele/meeting-cost-timer#datenschutz">Hinweise zum Datenschutz</a>.
+    <span data-i18n="app.footer">
+      Quellcode auf <a data-i18n-slot="github" href="https://github.com/sethiele/meeting-cost-timer">GitHub</a>.
+      Dort stehen auch die <a data-i18n-slot="privacy" href="https://github.com/sethiele/meeting-cost-timer#datenschutz">Hinweise zum Datenschutz</a>.
+    </span>
     <span id="version" class="version" hidden></span>
   </footer>
 
   <script src="js/version.js"></script>
+  <script src="js/i18n/de.js"></script>
+  <script src="js/i18n/en.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/calc.js"></script>
   <script src="js/share.js"></script>
   <script src="js/app.js"></script>
