@@ -54,6 +54,7 @@ body {
   max-width: 960px; margin: 0 auto; padding: 16px;
 }
 .topbar h1 { font-size: 1.25rem; margin: 0; }
+.settings { display: flex; flex-wrap: wrap; gap: 12px; }
 
 main {
   max-width: 960px; margin: 0 auto; padding: 0 16px 48px;
