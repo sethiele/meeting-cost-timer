@@ -94,7 +94,7 @@ Ein Teilen-Link enthält die Daten des Meetings, standardmäßig auch **Namen un
 | `js/share.js`   | Kodieren/Dekodieren der Teilen-Links und Anonymisierung, ohne DOM, auch in Node nutzbar |
 | `img/`          | Bilder und Icons (aus CSS als `url("../img/…")`, aus HTML als `img/…` einbinden) |
 | `Dockerfile`, `.dockerignore` | Container mit nginx; `.dockerignore` hält Repo- und Doku-Dateien aus dem Image; Build-Argument `VERSION` |
-| `.github/workflows/` | `pages.yml` veröffentlicht GitHub Pages bei Tags `v*` mit Versionsnummer, `docker.yml` baut bei Releases das Image |
+| `.github/workflows/` | `pages.yml` veröffentlicht GitHub Pages bei Tags `v*` mit Versionsnummer, `docker.yml` baut bei Releases das Image, `checks.yml` prüft Pull Requests |
 | `CLAUDE.md`  | Hinweise für Claude Code (KI-Assistent) zur Arbeit am Repository |
 
 ## Weiterentwicklung
@@ -181,6 +181,8 @@ const code = S.encode({ startedAt: 0, endedAt: H, currency: "EUR", participants:
 console.log(C.totalCost(S.decode(code).participants, 0, H)); // 120
 '
 ```
+
+Bei jedem Pull Request läuft automatisch `.github/workflows/checks.yml`. Der Workflow prüft die Sprachdateien (`scripts/check-i18n.js`), baut das Docker-Image und ruft die Startseite mit allen eingebundenen Skripten und Styles ab. Veröffentlicht wird dabei nichts. Änderungen an `pages.yml` und `docker.yml` deckt er nicht ab; sie zeigen sich erst beim nächsten Release.
 
 Oberfläche und Abläufe bitte manuell im Browser prüfen: Start ab jetzt und mit vergangener Startzeit, Personen während des Meetings hinzufügen und entfernen, Stopp, Präsentationsmodus, Teilen-Link (laufend, beendet, anonym, beschädigt), Sprachwechsel in jeder Phase, schmale Fensterbreite und Dark Mode.
 

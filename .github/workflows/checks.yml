@@ -1,0 +1,45 @@
+name: Checks
+# Prüft Pull Requests (auch von Dependabot): Sprachdateien und Docker-Image. Veröffentlicht nichts.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  i18n:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/check-i18n.js
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image
+        run: docker build --build-arg VERSION=v0.0.0-test -t app .
+      - name: Start container
+        run: docker run -d --name app -p 8080:80 app
+      - name: Check served files
+        run: |
+          url=http://localhost:8080
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors "$url/" -o index.html.served
+          cmp index.html index.html.served
+          # Alle in index.html eingebundenen lokalen Skripte und Styles müssen ausgeliefert werden.
+          files=$(grep -oE '(src|href)="(js|css)/[^"]+"' index.html | cut -d'"' -f2)
+          test -n "$files"
+          for file in $files; do
+            echo "$file"
+            curl -fsS "$url/$file" -o /dev/null
+          done
+          curl -fsS "$url/js/version.js" | grep -F "'v0.0.0-test'"
+      - name: Show container log
+        if: failure()
+        run: docker logs app
