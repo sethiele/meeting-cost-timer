@@ -1,4 +1,4 @@
-FROM nginx:1.27-alpine
+FROM nginx:1.31-alpine
 COPY . /usr/share/nginx/html/
 # Versionsnummer (Git-Tag) beim Bauen setzen, z. B. --build-arg VERSION=v1.2.0
 ARG VERSION=dev
